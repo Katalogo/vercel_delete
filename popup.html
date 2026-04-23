@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vercel Bulk Deleter</title>
+  <link rel="stylesheet" href="popup.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-icon">
+        <svg width="24" height="24" viewBox="0 0 76 65" fill="none">
+          <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <h1>Bulk Deleter</h1>
+      <p class="subtitle">Delete multiple Vercel projects at once</p>
+    </header>
+
+    <!-- Configuration Section -->
+    <section id="config-section" class="section">
+      <div class="input-group">
+        <label for="base-url">Base URL</label>
+        <input 
+          type="text" 
+          id="base-url" 
+          placeholder="https://vercel.com/team-name"
+          spellcheck="false"
+        >
+        <span class="input-hint">Your Vercel team/account URL</span>
+      </div>
+
+      <div class="input-group">
+        <label for="project-names">Project Names</label>
+        <textarea 
+          id="project-names" 
+          placeholder="project-one&#10;project-two&#10;project-three"
+          rows="6"
+          spellcheck="false"
+        ></textarea>
+        <span class="input-hint">One project name per line</span>
+      </div>
+
+      <!-- Mode Selection -->
+      <div class="mode-selector">
+        <label class="mode-label">Execution Mode</label>
+        <div class="mode-options">
+          <button id="mode-manual" class="mode-btn active" data-mode="manual">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Step-by-Step
+          </button>
+          <button id="mode-auto" class="mode-btn" data-mode="auto">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M4 3l8 5-8 5V3z" fill="currentColor"/>
+            </svg>
+            Fully Automated
+          </button>
+        </div>
+        <span class="input-hint" id="mode-hint">Click "Next" to advance through each step</span>
+      </div>
+
+      <button id="btn-start" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M4 3l8 5-8 5V3z" fill="currentColor"/>
+        </svg>
+        Start Deletion Process
+      </button>
+    </section>
+
+    <!-- Progress Section -->
+    <section id="progress-section" class="section hidden">
+      <!-- Overall Progress -->
+      <div class="progress-overview">
+        <div class="progress-header">
+          <span class="progress-title">Overall Progress</span>
+          <span class="progress-count" id="progress-count">0 / 0</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- Current Project -->
+      <div class="current-project">
+        <div class="current-project-header">
+          <span class="label">Current Project</span>
+          <span class="project-name" id="current-project-name">—</span>
+        </div>
+        <div class="current-url" id="current-url">—</div>
+      </div>
+
+      <!-- Step Indicator -->
+      <div class="steps-container" id="steps-container">
+        <div class="step" data-step="1">
+          <div class="step-indicator">
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-content">
+            <span class="step-title">Navigate to Settings</span>
+            <span class="step-desc">Opening project settings page</span>
+          </div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="step-indicator">
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-content">
+            <span class="step-title">Click Delete Project</span>
+            <span class="step-desc">Opening deletion dialog</span>
+          </div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="step-indicator">
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-content">
+            <span class="step-title">Fill Project Name</span>
+            <span class="step-desc">Typing project name in verification field</span>
+          </div>
+        </div>
+        <div class="step" data-step="4">
+          <div class="step-indicator">
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-content">
+            <span class="step-title">Fill Confirmation Text</span>
+            <span class="step-desc">Typing "delete my project"</span>
+          </div>
+        </div>
+        <div class="step" data-step="5">
+          <div class="step-indicator">
+            <div class="step-dot"></div>
+          </div>
+          <div class="step-content">
+            <span class="step-title">Confirm Deletion</span>
+            <span class="step-desc">Clicking final delete button</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Log Area -->
+      <div class="log-container">
+        <div class="log-header">
+          <span>Activity Log</span>
+          <button id="btn-clear-log" class="btn-icon" title="Clear log">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="log-area" id="log-area"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button id="btn-next" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Next Step
+        </button>
+        <button id="btn-skip" class="btn btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M4 3l8 5-8 5V3zM12 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+          Skip Project
+        </button>
+        <button id="btn-abort" class="btn btn-danger">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor"/>
+          </svg>
+          Abort
+        </button>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results-section" class="section hidden">
+      <div class="results-header">
+        <svg width="32" height="32" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8l3 3 7-7" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2>Deletion Complete</h2>
+      </div>
+      <div class="results-stats">
+        <div class="stat">
+          <span class="stat-value" id="stat-deleted">0</span>
+          <span class="stat-label">Deleted</span>
+        </div>
+        <div class="stat stat-warn">
+          <span class="stat-value" id="stat-skipped">0</span>
+          <span class="stat-label">Skipped</span>
+        </div>
+        <div class="stat stat-error">
+          <span class="stat-value" id="stat-failed">0</span>
+          <span class="stat-label">Failed</span>
+        </div>
+      </div>
+      <div class="results-list" id="results-list"></div>
+      <button id="btn-reset" class="btn btn-secondary full-width">
+        Start Over
+      </button>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
