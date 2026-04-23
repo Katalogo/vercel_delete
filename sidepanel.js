@@ -1,8 +1,10 @@
 /**
- * Vercel Bulk Deleter — Popup Controller
+ * Vercel Bulk Deleter — Side Panel Controller
  * 
  * Orchestrates the deletion flow: manages state, communicates with
  * content scripts via chrome.tabs.sendMessage, and updates the UI.
+ * 
+ * Navigation happens in the CURRENT ACTIVE TAB — no new tabs are created.
  */
 
 // ============================================
@@ -120,6 +122,25 @@ function setMode(mode) {
 }
 
 // ============================================
+// Get Current Active Tab
+// ============================================
+function getCurrentTab() {
+  return new Promise((resolve, reject) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+        return;
+      }
+      if (!tabs || tabs.length === 0) {
+        reject(new Error('No active tab found'));
+        return;
+      }
+      resolve(tabs[0]);
+    });
+  });
+}
+
+// ============================================
 // Start Deletion
 // ============================================
 async function startDeletion() {
@@ -145,6 +166,16 @@ async function startDeletion() {
 
   if (projects.length === 0) {
     log('No valid project names found', 'error');
+    return;
+  }
+
+  // Get the current active tab — we'll navigate within it
+  try {
+    const currentTab = await getCurrentTab();
+    state.tabId = currentTab.id;
+    log(`Using current tab (id: ${state.tabId})`, 'info');
+  } catch (err) {
+    log(`Failed to get current tab: ${err.message}`, 'error');
     return;
   }
 
@@ -229,10 +260,10 @@ async function executeNextStep() {
 
   try {
     switch (step) {
-      case 0: // Navigate
+      case 0: // Navigate in current tab
         setStepActive(0);
         log(`Navigating to ${url}...`);
-        await navigateToUrl(url);
+        await navigateCurrentTab(url);
         setStepCompleted(0);
         log('Page loaded successfully', 'success');
         break;
@@ -330,35 +361,25 @@ async function executeNextStep() {
 }
 
 // ============================================
-// Navigation
+// Navigation — Current Tab Only
 // ============================================
-function navigateToUrl(url) {
-  return new Promise((resolve, reject) => {
-    if (state.tabId) {
+function navigateCurrentTab(url) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      // Re-acquire the current tab in case it changed
+      const currentTab = await getCurrentTab();
+      state.tabId = currentTab.id;
+
       chrome.tabs.update(state.tabId, { url }, (tab) => {
         if (chrome.runtime.lastError) {
-          // Tab might have been closed, create new one
-          createNewTab(url).then(resolve).catch(reject);
+          reject(new Error(chrome.runtime.lastError.message));
           return;
         }
         waitForTabLoad(tab.id).then(resolve).catch(reject);
       });
-    } else {
-      createNewTab(url).then(resolve).catch(reject);
+    } catch (err) {
+      reject(err);
     }
-  });
-}
-
-function createNewTab(url) {
-  return new Promise((resolve, reject) => {
-    chrome.tabs.create({ url, active: true }, (tab) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-        return;
-      }
-      state.tabId = tab.id;
-      waitForTabLoad(tab.id).then(resolve).catch(reject);
-    });
   });
 }
 
