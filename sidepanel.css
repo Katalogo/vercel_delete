@@ -67,6 +67,8 @@ body::-webkit-scrollbar-thumb:hover {
 
 /* ---- Container ---- */
 .container {
+  max-width: 420px;
+  margin: 0 auto;
   padding: 20px;
 }
 
@@ -240,7 +242,6 @@ body::-webkit-scrollbar-thumb:hover {
   cursor: pointer;
   transition: all var(--transition);
   outline: none;
-  white-space: nowrap;
 }
 
 .btn:disabled {
@@ -555,16 +556,35 @@ body::-webkit-scrollbar-thumb:hover {
 /* ---- Controls ---- */
 .controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .controls .btn-primary {
-  flex: 1;
+  flex: 1 1 100%;
 }
 
 .controls .btn-secondary,
 .controls .btn-danger {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.controls .btn svg {
   flex-shrink: 0;
+}
+
+/* When panel is wide enough, put all controls in a single row */
+@container (min-width: 340px) {
+  .controls .btn-primary {
+    flex: 1 1 0;
+  }
+}
+
+@media (min-width: 340px) {
+  .controls .btn-primary {
+    flex: 1 1 0;
+  }
 }
 
 /* ---- Results Section ---- */
